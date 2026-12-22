@@ -29,22 +29,32 @@ h1{font-size:34px;line-height:1.1;font-weight:800}h1 span{font-size:22px;font-we
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.row>*{flex:1 1 140px}
 header button,header .file{background:#ffffff26;color:#fff}
 #play{background:var(--hot);color:#14183a;font-size:20px;flex-basis:100%;min-height:56px}
-#cmp[aria-pressed=true]{background:#fff;color:#10183f}
+#cmp{margin-top:12px;width:100%}#cmp[aria-pressed=true]{background:var(--blue);color:#fff}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
 select{grid-column:1/-1;width:100%;min-height:48px;font:inherit;font-size:17px;padding:8px 12px;border:1px solid #8890b5;border-radius:12px;background:var(--bg);color:var(--ink)}
+summary{font-size:19px;font-weight:700;min-height:48px;display:flex;align-items:center;cursor:pointer}summary::before{content:"";width:9px;height:9px;border:solid;border-width:0 3px 3px 0;transform:rotate(-45deg);margin:0 14px 0 4px;flex:none}details[open]>summary::before{transform:rotate(45deg)}
+.box b{font-size:19px}.box{margin-top:14px;padding:14px;border-radius:16px;background:#ffffff14}.box p{font-size:16px;overflow-wrap:anywhere}#duo{margin-top:14px}
 #micw{display:block;margin-top:14px;font-weight:600}
-#msg{margin-top:12px;min-height:1.5em}
+#msg{margin-top:8px;min-height:1.5em}
 </style>
 <header>
 <h1>TovEcho <span>토브에코</span></h1>
-<p id="name">예시 소리가 들어 있습니다. 내 녹음 파일을 불러와 보세요.</p>
+<p id="name">예시 소리가 들어 있습니다. 내 녹음 파일을 불러오거나 바로 녹음해 보세요.</p>
 <canvas id="wave" role="img" aria-label="소리 파형. 누르면 그 위치로 이동합니다."></canvas>
 <div class="time"><span id="now">0:00</span><span id="len">0:00</span></div>
-<div class="row"><button id="play">들어 보기</button>
-<label class="file">녹음 파일 불러오기<input type="file" id="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.webm,.mp4"></label>
-<button id="rec">여기서 녹음</button><button id="cmp" aria-pressed="false">원음과 비교</button></div>
-<label id="micw" hidden>마이크 고르기<select id="mic"></select></label>
 <p id="msg" role="status"></p>
+<div class="row" style="margin-top:8px"><button id="play">들어 보기</button></div>
+<div class="box"><b>1. 반주 불러오기</b>
+<p id="mname">먼저 반주를 불러오세요. 이어폰을 끼면 내 연주에만 효과가 들어갑니다.</p>
+<div class="row" style="margin-top:0"><label class="file">반주 파일 불러오기<input type="file" id="mfile" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.mp4"></label><button id="mdel" hidden>반주 빼기</button></div>
+</div>
+<div class="box"><b>2. 녹음하기</b>
+<div id="duo" hidden>
+<label style="display:grid;gap:6px;font-weight:600">반주를 듣는 방법<select id="how"><option value="wire">유선 이어폰</option><option value="bt">무선 이어폰</option><option value="spk">스피커 (이어폰 없이)</option></select></label>
+<p id="howt" style="margin:8px 0 12px"></p>
+<button id="go" style="width:100%;background:var(--hot);color:#14183a;font-size:20px;min-height:56px">반주 들으며 녹음</button></div>
+<div class="row" style="margin-top:8px"><label class="file">녹음 파일 불러오기<input type="file" id="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.webm,.mp4"></label><button id="rec">여기서 녹음</button></div></div>
+<label id="micw" hidden>마이크 고르기<select id="mic"></select></label>
 </header>
 <style>
 #pre{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -52,7 +62,7 @@ select{grid-column:1/-1;width:100%;min-height:48px;font:inherit;font-size:17px;p
 #pre small{font-weight:400;font-size:16px;color:var(--mute)}
 #pre [aria-pressed=true]{background:var(--blue);color:#fff}#pre [aria-pressed=true] small{color:#fff}
 </style>
-<section><h2>효과 고르기</h2><div id="pre"></div></section>
+<section><h2>3. 효과 고르기</h2><div id="pre"></div><button id="cmp" aria-pressed="false">원음과 비교</button></section>
 <style>
 #ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:6px 32px}
 #ctl label,.trim label{display:grid;grid-template-columns:1fr auto;font-weight:600}
@@ -61,35 +71,29 @@ input[type=range]{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:
 .chk{display:flex;gap:12px;align-items:center;min-height:48px;margin-block:8px}.chk input{width:24px;height:24px;accent-color:var(--hot);flex:none}
 .trim{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:6px 32px;margin-top:20px}
 </style>
-<section style="padding-top:0"><h2>세밀하게 조절하기</h2><p style="margin:-6px 0 12px">효과를 고르면 자동으로 맞춰집니다. 더 다듬고 싶을 때만 움직이세요.</p><div id="ctl"></div>
+<section style="padding-top:0"><details><summary>세밀하게 조절하기 · 앞뒤 자르기</summary><p style="margin:8px 0 12px">효과를 고르면 자동으로 맞춰집니다. 더 다듬고 싶을 때만 움직이세요.</p><div id="ctl"></div>
 <label class="chk"><input type="checkbox" id="cut"><span>바람·웅웅거리는 소리 줄이기</span></label>
 <h2 style="margin-top:20px">앞뒤 자르기</h2>
 <div class="trim" style="margin-top:0"><label>시작<output id="oa"></output><input type="range" id="ta" min="0" max="1000" value="0"></label>
 <label>끝<output id="ob"></output><input type="range" id="tb" min="0" max="1000" value="1000"></label></div>
-</section>
+</details></section>
 <style>
 #mr{background:var(--soft)}#mr button,#mr .file{background:var(--bg)}#mr p{color:var(--mute);margin-bottom:12px;overflow-wrap:anywhere}
 #mr label.s{display:grid;grid-template-columns:1fr auto;font-weight:600;margin-top:14px}
 #nudge{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#nudge button{padding:10px 4px;font-variant-numeric:tabular-nums}
 #mr #chk{background:var(--blue);color:#fff}
 </style>
-<section id="mr"><h2>반주(MR)와 함께</h2>
-<p id="mname">반주에는 에코가 들어가지 않고, 내 녹음에만 효과가 들어갑니다.</p>
-<div class="row" style="margin-top:0"><label class="file">반주 파일 불러오기<input type="file" id="mfile" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.mp4"></label><button id="mdel" hidden>반주 빼기</button></div>
-<div id="duo" hidden>
-<label class="s" style="gap:6px">반주를 듣는 방법<select id="how"><option value="wire">유선 이어폰</option><option value="bt">무선 이어폰</option><option value="spk">스피커 (이어폰 없이)</option></select></label>
-<p id="howt" style="margin:8px 0 12px"></p>
-<button id="go" style="width:100%;background:var(--hot);color:#14183a;font-size:20px;min-height:56px">반주 들으며 녹음</button></div>
-<div id="mctl" hidden>
+<section id="mr" hidden><details id="fit"><summary>반주와 맞추기 (박자 · 음량)</summary>
+<div id="mctl">
 <label class="s">반주 음량<output id="omv"></output><input type="range" id="mv" min="0" max="150"></label>
 <label class="s">내 녹음 음량<output id="orv"></output><input type="range" id="rv" min="0" max="200"></label>
 <label class="s">내 녹음이 시작되는 때<output id="oof"></output><input type="range" id="of" step="0.01"></label>
 <div id="nudge"></div>
 <p style="margin:10px 0 0">연주가 반주보다 늦게 들리면 「당기기」, 빠르게 들리면 「늦추기」를 누르세요.</p>
-<div class="row"><button id="chk">시작 부분 맞는지 듣기</button></div></div>
+<div class="row"><button id="chk">시작 부분 맞는지 듣기</button></div></div></details>
 </section>
 <style>#save button{background:var(--blue);color:#fff}#out{margin-top:16px}audio{width:100%}#save #out button{background:var(--hot);color:#14183a}#save p{color:var(--mute);margin-top:12px}</style>
-<section id="save"><h2>완성된 소리 저장</h2>
+<section id="save"><h2>4. 완성된 소리 저장</h2>
 <div class="row" style="margin-top:0"><button id="mp3">MP3로 만들기 (공유용)</button><button id="wav">WAV로 만들기 (고음질)</button></div>
 <div id="out" hidden><audio id="au" controls></audio><div class="row"><button id="dn">기기에 저장</button><button id="sh" hidden>공유하기</button></div></div>
 <p id="smsg" role="status">소리는 이 기기 안에서만 처리되며 어디에도 올라가지 않습니다.</p></section>
@@ -157,7 +161,7 @@ for(const[k]of C)$(k).oninput=e=>{S.p[k]=+e.target.value;if(k!='vol')S.k=-1;chan
 $('cut').onchange=e=>{S.cut=e.target.checked;changed()};
 $('cmp').onclick=()=>setCmp(!cmp);
 
-function stop(){for(const x of ss){const t=ctx.currentTime;x.v.gain.cancelScheduledValues(t);x.v.gain.setTargetAtTime(0,t,.006);try{x.s.stop(t+.05)}catch(e){}}ss=[];playing=false;$('play').textContent='들어 보기'}
+function stop(){if(mr)return;for(const x of ss){const t=ctx.currentTime;x.v.gain.cancelScheduledValues(t);x.v.gain.setTargetAtTime(0,t,.006);try{x.s.stop(t+.05)}catch(e){}}ss=[];playing=false;$('play').textContent='들어 보기'}
 // 재생과 저장이 같은 배치를 쓴다: 시간축 from 위치를 c의 t초에 맞춘다
 function place(c,n,from,t){const o=[],[a,b]=range(),go=(bf,node,at,s0,s1)=>{const s=c.createBufferSource(),p=Math.max(s0,s0+from-at);if(p>=s1)return;const v=c.createGain(),T=t+Math.max(0,at-from),E=T+s1-p;s.buffer=bf;s.connect(v);v.connect(node);
   v.gain.setValueAtTime(0,T);v.gain.linearRampToValueAtTime(1,T+.005);v.gain.setValueAtTime(1,Math.max(T+.005,E-.01));v.gain.linearRampToValueAtTime(0,E);s.start(T,p,s1-p);o.push({s,v})};
@@ -168,7 +172,7 @@ async function play(){if(!buf||mr)return;const c=AC();stop();const id=play.id=(p
  const[A,B]=span();if(pos<A||pos>=B-.05)pos=A;const t=c.currentTime+.03;ss=place(c,g,pos,t);t0=t-pos;tick(id)}
 function tick(id){if(!playing||id!==play.id)return;const[A,B]=span();pos=Math.max(A,ctx.currentTime-t0);
  if(pos>=B){ss=[];playing=false;pos=A;$('play').textContent='들어 보기';draw();return}draw();requestAnimationFrame(()=>tick(id))}
-$('play').onclick=()=>{if(mr)return;if(playing){stop();draw()}else play()};
+$('play').onclick=()=>{if(mr){mr.stop();return}if(playing){stop();draw()}else play()};
 const pk=(b,N)=>{const d=b.getChannelData(0),st=Math.max(1,Math.floor(d.length/N)),o=[];let m=.001;for(let i=0;i<N;i++){let x=0;for(let j=i*st;j<(i+1)*st&&j<d.length;j+=7)x=Math.max(x,Math.abs(d[j]));o.push(x);m=Math.max(m,x)}return o.map(x=>x/m)};
 function setBuf(b,n){stop();buf=b;fname=n;$('ta').value=0;$('tb').value=1000;peaks=pk(b,160);ofs(off);pos=span()[0];trim()}
 function trim(){if(ready)edit();const[a,b]=range();$('oa').textContent=mmss(a);$('ob').textContent=mmss(b);draw()}
@@ -199,13 +203,13 @@ $('chk').onclick=()=>{const[A]=span();pos=Math.max(A,range()[0]-2);play()};
 $('mv').oninput=e=>{S.mv=+e.target.value;edit();try{localStorage[KEY]=JSON.stringify(S)}catch(_){}ctlDraw();live()};
 $('rv').oninput=e=>{S.p.vol=+e.target.value;changed()};
 let mrf=null,take=null;
-function setMr(b,n){stop();edit();take=null;mrf=b?{b,n}:null;$('duo').hidden=!b;mb=b;mpk=b?pk(b,200):[];ofs(0);pos=span()[0];$('mctl').hidden=$('mdel').hidden=!b;$('mname').textContent=b?'반주: '+n:'반주에는 에코가 들어가지 않고, 내 녹음에만 효과가 들어갑니다.';draw()}
+function setMr(b,n){stop();edit();take=null;mrf=b?{b,n}:null;$('duo').hidden=!b;$('rec').hidden=!!b;mb=b;mpk=b?pk(b,200):[];ofs(0);pos=span()[0];$('mr').hidden=$('mdel').hidden=!b;$('mname').textContent=b?'반주: '+n:'먼저 반주를 불러오세요. 이어폰을 끼면 내 연주에만 효과가 들어갑니다.';draw()}
 $('mdel').onclick=()=>{if(!mr)setMr(null)};
-$('mfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||mr)return;$('mname').textContent='반주를 읽는 중입니다…';try{setMr(await dec(f),f.name)}catch(_){$('mname').textContent='이 반주 파일은 읽을 수 없습니다. MP3, M4A, WAV 파일로 다시 시도해 주세요.'}};
+$('mfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||mr)return;$('mname').textContent='반주를 읽는 중입니다…';try{setMr(await dec(f),f.name);if(fname!='예시')$('fit').open=true}catch(_){$('mname').textContent='이 반주 파일은 읽을 수 없습니다. MP3, M4A, WAV 파일로 다시 시도해 주세요.'}};
 const ro=new ResizeObserver(draw);ro.observe($('wave'));
 
 const dec=async f=>{const d=await f.arrayBuffer();return new Promise((y,z)=>{const q=AC().decodeAudioData(d,y,z);if(q&&q.catch)q.catch(z)})};
-async function load(blob,n){stop();if(mrf&&!mb)setMr(mrf.b,mrf.n);take=null;say('소리를 읽는 중입니다…');try{setBuf(await dec(blob),n);$('name').textContent=n;say(quiet?'녹음에 소리가 거의 없습니다. 마이크를 확인하고 다시 녹음해 주세요.':'불러왔습니다. 효과를 고르고 들어 보세요.');quiet=false}
+async function load(blob,n){stop();if(mrf&&!mb)setMr(mrf.b,mrf.n);take=null;say('소리를 읽는 중입니다…');try{setBuf(await dec(blob),n);if(mb)$('fit').open=true;$('name').textContent=n;say(quiet?'녹음에 소리가 거의 없습니다. 마이크를 확인하고 다시 녹음해 주세요.':'불러왔습니다. 효과를 고르고 들어 보세요.');quiet=false}
  catch(e){say('이 파일은 읽을 수 없습니다. M4A, MP3, WAV 파일로 다시 시도해 주세요.')}}
 $('file').onchange=e=>{const f=e.target.files[0];if(f&&!mr)load(f,f.name.replace(/\.[^.]+$/,''));e.target.value=''};
 
@@ -215,7 +219,7 @@ async function getMic(){const a={echoCancellation:false,noiseSuppression:false,a
  try{const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind=='audioinput'&&x.deviceId&&x.label),e=$('mic');e.replaceChildren(new Option('자동',''),...d.map(x=>new Option(x.label,x.deviceId)));e.value=S.mic||'';if(e.selectedIndex<0)e.value='';$('micw').hidden=d.length<2}catch(e){}
  return s}
 $('mic').onchange=e=>{S.mic=e.target.value;try{localStorage[KEY]=JSON.stringify(S)}catch(_){}say('다음 녹음부터 이 마이크를 씁니다.')};
-const HT={spk:'스피커에서 나오는 반주와 연주가 휴대폰에 한 번에 녹음됩니다. 휴대폰은 연주자 가까이, 스피커는 조금 멀리 두세요. 효과는 반주에도 함께 들어가니 약하게 쓰는 것이 좋습니다.',wire:'반주는 나만 듣고 연주만 녹음한 뒤 앱이 둘을 합칩니다. 반주 소리가 깨끗하게 남습니다.',bt:'반주는 나만 듣고 연주만 녹음한 뒤 앱이 둘을 합칩니다. 무선은 소리가 조금 늦으니 처음 한 번만 아래 단추로 맞추면 다음부터 기억합니다.'};
+const HT={spk:'스피커에서 나오는 반주와 연주가 휴대폰에 한 번에 녹음됩니다. 휴대폰은 연주자 가까이, 스피커는 조금 멀리 두세요. 효과는 반주에도 함께 들어가니 약하게 쓰는 것이 좋습니다.',wire:'이어폰을 꼭 끼세요. 반주는 나만 듣고 연주만 녹음한 뒤 앱이 둘을 합칩니다. 반주 소리가 깨끗하게 남습니다.',bt:'이어폰을 꼭 끼세요. 반주는 나만 듣고 연주만 녹음한 뒤 앱이 둘을 합칩니다. 무선은 소리가 조금 늦으니 처음 한 번만 아래 단추로 맞추면 다음부터 기억합니다.'};
 const how=()=>{const v=S.how||'wire';$('how').value=v;$('howt').textContent=HT[v]};how();
 $('how').onchange=e=>{S.how=e.target.value;try{localStorage[KEY]=JSON.stringify(S)}catch(_){}how()};
 const WK="registerProcessor('cap',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.n=0;this.f=-1}process(i){const x=i[0][0];if(this.f<0)this.f=currentFrame;for(let k=0;k<128;k++){this.b[this.n++]=x?x[k]:0;if(this.n==4096){this.port.postMessage([this.f,this.b.slice()]);this.f+=4096;this.n=0}}return true}})";
@@ -232,19 +236,19 @@ $('go').onclick=async()=>{if(mr){mr.stop();return}if(!mrf||busy)return;stop();ed
  const ch=[];let top=0,f0=-1,lvn=0;cap.port.onmessage=e=>{const[f,d]=e.data;if(f0<0)f0=f;ch.push(d);if(!T||f/c.sampleRate<T)return;for(let k=0;k<4096;k+=2048){let m=0;for(let i=k;i<k+2048;i++)m=Math.max(m,Math.abs(d[i]));top=Math.max(top,m);lvn=m}};
  let T=0;ms.connect(cap);T=c.currentTime+3.2;
  const src=c.createBufferSource(),v=c.createGain();src.buffer=mrf.b;src.connect(v);v.connect(M.mr);src.start(T);
- lv=[];$('rec').textContent=$('go').textContent='녹음 끝내기';scrollTo({top:0});
+ lv=[];$('play').textContent=$('rec').textContent=$('go').textContent='녹음 끝내기';scrollTo({top:0});
  const iv=setInterval(()=>{const t=c.currentTime-T;if(t<0){count=Math.min(3,Math.ceil(-t));say('곧 반주가 시작됩니다.')}else{count=0;const n=Math.floor(t/.08);while(lv.length<n)lv.push(lvn);
    say('반주와 함께 녹음 중 '+mmss(t)+' / '+mmss(mrf.b.duration)+(t>4&&top<.004?' · 소리가 들어오지 않습니다. 마이크를 확인해 주세요.':lvn>.98?' · 소리가 너무 큽니다. 조금 떨어져 주세요.':''));if(t>mrf.b.duration+1.5){mr.stop();return}}draw()},80);
  let ended=false;
  mr.stop=async()=>{if(ended)return;ended=true;clearInterval(iv);count=0;const t=c.currentTime,o=(c.outputLatency||c.baseLatency||0)+((s.getAudioTracks()[0].getSettings()||{}).latency||0);
   v.gain.setTargetAtTime(0,t,.02);try{src.stop(t+.2)}catch(e){}await new Promise(y=>setTimeout(y,250));ms.disconnect();cap.port.onmessage=null;cap.disconnect();s.getTracks().forEach(t=>t.stop());ses('playback');try{lock&&lock.release()}catch(e){}
-  mr=null;lv=null;$('rec').textContent='여기서 녹음';$('go').textContent='반주 들으며 녹음';
+  mr=null;lv=null;$('play').textContent='들어 보기';$('rec').textContent='여기서 녹음';$('go').textContent='반주 들으며 녹음';
   const sr=c.sampleRate,all=new Float32Array(ch.length*4096);ch.forEach((d,i)=>all.set(d,i*4096));
   const spk=mode=='spk',lat=spk?0:((S.lat||{})[mode]??Math.min(.6,o)),from=Math.max(0,Math.round((T+lat)*sr)-f0),d=all.subarray(from);
   if(t<T+.5||d.length<sr*.4){draw();say('녹음을 취소했습니다.');return}
   const b=c.createBuffer(1,d.length,sr);b.copyToChannel(d,0);const m=mrf;
-  if(spk){mb=null;mpk=[];off=0;$('mctl').hidden=true;$('mname').textContent='반주: '+m.n+' (녹음에 이미 들어 있어 따로 섞지 않습니다)'}else setMr(m.b,m.n);
-  off=0;setBuf(b,'새 녹음');take=spk?null:{how:mode,lat};$('name').textContent='새 녹음';
+  if(spk){mb=null;mpk=[];off=0;$('mr').hidden=true;$('mname').textContent='반주: '+m.n+' (녹음에 이미 들어 있어 따로 섞지 않습니다)'}else setMr(m.b,m.n);
+  off=0;setBuf(b,'새 녹음');take=spk?null:{how:mode,lat};if(!spk)$('fit').open=true;$('name').textContent='새 녹음';
   say(top<.004?'녹음에 소리가 거의 없습니다. 마이크를 확인하고 다시 녹음해 주세요.':spk?'녹음되었습니다. 효과를 고르고 들어 보세요.':'반주와 합쳤습니다. 들어 보시고, 박자가 어긋나면 아래 「당기기」「늦추기」로 맞추세요.')}};
 $('rec').onclick=async()=>{if(mr){mr.stop();return}stop();ses('play-and-record');
  try{const s=await getMic();
@@ -253,7 +257,7 @@ $('rec').onclick=async()=>{if(mr){mr.stop();return}stop();ses('play-and-record')
   const iv=setInterval(()=>{an.getFloatTimeDomainData(bf);let m=0;for(const v of bf)m=Math.max(m,Math.abs(v));const n=Math.floor((Date.now()-st)/80);while(lv.length<n)lv.push(m);top=Math.max(top,m);
    say('녹음 중 '+mmss((Date.now()-st)/1000)+(n>37&&top<.004?' · 소리가 들어오지 않습니다. 마이크를 확인해 주세요.':m>.98?' · 소리가 너무 큽니다. 조금 떨어져 주세요.':''));draw()},80);
   mr.onstop=()=>{clearInterval(iv);ms.disconnect();lv=null;quiet=top<.004;s.getTracks().forEach(t=>t.stop());ses('playback');const ty=mr.mimeType;mr=null;$('rec').textContent='여기서 녹음';load(new Blob(ch,{type:ty}),'새 녹음')};
-  mr.start();$('rec').textContent='녹음 끝내기'}
+  mr.start();$('play').textContent=$('rec').textContent='녹음 끝내기'}
  catch(e){mr=null;ses('playback');if(!(window.claude&&claude.use)){say('마이크를 쓸 수 없습니다. 휴대폰 설정에서 이 앱의 마이크 사용을 허용해 주세요.');return}$('rec').hidden=true;say('이 화면에서는 마이크를 쓸 수 없습니다. 휴대폰의 녹음 앱으로 녹음한 뒤 「녹음 파일 불러오기」를 눌러 주세요.')}};
 
 async function render(){const[A,B]=span(),[,b]=range(),p=S.p,sr=44100;const et=p.echo?Math.min(6,p.time/1000*(1+(p.fb?Math.log(.01)/Math.log(p.fb/100):0))):0,tail=Math.min(9,.2+et+(p.rev?p.size/10:0));
