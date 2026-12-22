@@ -1,0 +1,2 @@
+{"id":"./","name":"TovEcho 토브에코","short_name":"TovEcho","description":"녹음에 에코와 울림을 넣고 반주와 합쳐 한 곡으로 만드는 무료 앱","lang":"ko","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#15245f","theme_color":"#15245f","categories":["music"],
+"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
