@@ -8,13 +8,13 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1130);--ink:light-dark(#10183f,#eef1ff);--soft:light-dark(#e9edff,#1a2458);--mute:light-dark(#4a5380,#b3bdeb);--blue:#15245f;--hot:#f2bd4a;--key:light-dark(#15245f,#f2bd4a)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1130);--ink:light-dark(#10183f,#eef1ff);--soft:light-dark(#e9edff,#1a2458);--mute:light-dark(#4a5380,#b3bdeb);--blue:#15245f;--btn:light-dark(#15245f,#4059b8);--hot:#f2bd4a;--key:light-dark(#15245f,#f2bd4a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.5 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all}
 section,header{padding:24px max(5vw,16px)}section>*,header>*{max-width:1000px;margin-inline:auto}
-h1,h2,p{margin:0}h2{font-size:23px;margin-bottom:12px}
-button,.file{font-family:inherit;font-size:17px;font-weight:600;line-height:1.25;min-height:48px;padding:10px 18px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+h1,h2,p{margin:0}h2{font-size:26px;margin-bottom:12px}
+button,.file{font-family:inherit;font-size:19px;font-weight:600;line-height:1.25;min-height:54px;padding:10px 10px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible,.file:focus-within{outline:3px solid var(--hot);outline-offset:2px}
 [hidden]{display:none!important}
@@ -26,14 +26,14 @@ h1{font-size:34px;line-height:1.1;font-weight:800}h1 span{font-size:22px;font-we
 #name{margin-top:8px;overflow-wrap:anywhere}
 #wave{display:block;width:100%;height:clamp(170px,30vh,280px);margin-block:14px 4px;touch-action:none;cursor:pointer}
 .time{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
-.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.row>*{flex:1 1 140px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.row>*{flex:1 1 110px}
 header button,header .file{background:#ffffff26;color:#fff}
-#play{background:var(--hot);color:#14183a;font-size:20px;flex-basis:100%;min-height:56px}
-#cmp{margin-top:12px;width:100%}#cmp[aria-pressed=true]{background:var(--blue);color:#fff}
+#play{background:var(--hot);color:#14183a;font-size:22px;flex-basis:100%;min-height:56px}
+#cmp{border:2px solid var(--key);background:none}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
-select{grid-column:1/-1;width:100%;min-height:48px;font:inherit;font-size:17px;padding:8px 12px;border:1px solid #8890b5;border-radius:12px;background:var(--bg);color:var(--ink)}
-summary{font-size:19px;font-weight:700;min-height:48px;display:flex;align-items:center;cursor:pointer}summary::before{content:"";width:9px;height:9px;border:solid;border-width:0 3px 3px 0;transform:rotate(-45deg);margin:0 14px 0 4px;flex:none}details[open]>summary::before{transform:rotate(45deg)}
-.box b{font-size:19px}.box{margin-top:14px;padding:14px;border-radius:16px;background:#ffffff14}.box p{font-size:16px;overflow-wrap:anywhere}#duo{margin-top:14px}
+select{grid-column:1/-1;width:100%;min-height:48px;font:inherit;font-size:19px;padding:8px 10px;border:1px solid #8890b5;border-radius:12px;background:var(--bg);color:var(--ink)}
+summary{font-size:21px;font-weight:700;min-height:48px;display:flex;align-items:center;cursor:pointer}summary::before{content:"";width:9px;height:9px;border:solid;border-width:0 3px 3px 0;transform:rotate(-45deg);margin:0 14px 0 4px;flex:none}details[open]>summary::before{transform:rotate(45deg)}
+.box b{font-size:22px}.box{margin-top:14px;padding:14px;border-radius:16px;background:#ffffff14}.box p{font-size:18px;overflow-wrap:anywhere}#duo{margin-top:14px}
 #micw{display:block;margin-top:14px;font-weight:600}
 #msg{margin-top:8px;min-height:1.5em}
 </style>
@@ -52,17 +52,17 @@ summary{font-size:19px;font-weight:700;min-height:48px;display:flex;align-items:
 <div id="duo" hidden>
 <label style="display:grid;gap:6px;font-weight:600">반주를 듣는 방법<select id="how"><option value="wire">유선 이어폰</option><option value="bt">무선 이어폰</option><option value="spk">스피커 (이어폰 없이)</option></select></label>
 <p id="howt" style="margin:8px 0 12px"></p>
-<button id="go" style="width:100%;background:var(--hot);color:#14183a;font-size:20px;min-height:56px">반주 들으며 녹음</button></div>
+<button id="go" style="width:100%;background:var(--hot);color:#14183a;font-size:21px;min-height:60px">반주 들으며 녹음</button></div>
 <div class="row" style="margin-top:8px"><label class="file">녹음 파일 불러오기<input type="file" id="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.webm,.mp4"></label><button id="rec">여기서 녹음</button></div></div>
 <label id="micw" hidden>마이크 고르기<select id="mic"></select></label>
 </header>
 <style>
-#pre{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-#pre button{flex-direction:column;align-items:flex-start;text-align:left;gap:4px;padding:12px 14px}
-#pre small{font-weight:400;font-size:16px;color:var(--mute)}
-#pre [aria-pressed=true]{background:var(--blue);color:#fff}#pre [aria-pressed=true] small{color:#fff}
+#fx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#pre{display:contents}@media(min-width:700px){#fx{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#pre button{flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:12px;font-size:21px}
+#pre small{font-weight:400;font-size:17px;color:var(--mute)}
+#pre [aria-pressed=true],#cmp[aria-pressed=true]{background:var(--hot);color:#14183a}#pre [aria-pressed=true] small{color:#14183a}
 </style>
-<section><h2>3. 효과 고르기</h2><div id="pre"></div><button id="cmp" aria-pressed="false">원음과 비교</button></section>
+<section><h2>3. 효과 고르기</h2><div id="fx"><div id="pre"></div><button id="cmp" aria-pressed="false">원음과 비교</button></div></section>
 <style>
 #ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:6px 32px}
 #ctl label,.trim label{display:grid;grid-template-columns:1fr auto;font-weight:600}
@@ -81,7 +81,7 @@ input[type=range]{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:
 #mr{background:var(--soft)}#mr button,#mr .file{background:var(--bg)}#mr p{color:var(--mute);margin-bottom:12px;overflow-wrap:anywhere}
 #mr label.s{display:grid;grid-template-columns:1fr auto;font-weight:600;margin-top:14px}
 #nudge{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#nudge button{padding:10px 4px;font-variant-numeric:tabular-nums}
-#mr #chk{background:var(--blue);color:#fff}
+#mr #chk{background:var(--btn);color:#fff}
 </style>
 <section id="mr" hidden><details id="fit"><summary>반주와 맞추기 (박자 · 음량)</summary>
 <div id="mctl">
@@ -92,7 +92,7 @@ input[type=range]{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:
 <p style="margin:10px 0 0">연주가 반주보다 늦게 들리면 「당기기」, 빠르게 들리면 「늦추기」를 누르세요.</p>
 <div class="row"><button id="chk">시작 부분 맞는지 듣기</button></div></div></details>
 </section>
-<style>#save button{background:var(--blue);color:#fff}#out{margin-top:16px}audio{width:100%}#save #out button{background:var(--hot);color:#14183a}#save p{color:var(--mute);margin-top:12px}</style>
+<style>#save button{background:var(--btn);color:#fff}#out{margin-top:16px}audio{width:100%}#save #out button{background:var(--hot);color:#14183a}#save p{color:var(--mute);margin-top:12px}</style>
 <section id="save"><h2>4. 완성된 소리 저장</h2>
 <div class="row" style="margin-top:0"><button id="mp3">MP3로 만들기 (공유용)</button><button id="wav">WAV로 만들기 (고음질)</button></div>
 <div id="out" hidden><audio id="au" controls></audio><div class="row"><button id="dn">기기에 저장</button><button id="sh" hidden>공유하기</button></div></div>
@@ -103,7 +103,7 @@ input[type=range]{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:
 const $=i=>document.getElementById(i),KEY='echo-room-v1';
 const C=[['echo','에코 크기',0,100,'%'],['time','에코 간격',60,900,'ms'],['fb','에코 반복',0,85,'%'],['rev','울림 크기',0,100,'%'],['size','울림 길이',3,70,'초'],['cho','풍성함',0,100,'%'],['low','저음',-12,12,'dB'],['high','고음',-12,12,'dB'],['vol','내 녹음 음량',0,200,'%']];
 const base={echo:0,time:300,fb:30,rev:0,size:15,cho:0,low:0,high:0,vol:100};
-const P=[['원음','효과 없음',{}],['작은 방','가볍고 자연스럽게',{rev:22,size:7}],['콘서트홀','연주에 어울리는 울림',{rev:42,size:24,high:-1}],['대성당','길고 웅장하게',{rev:62,size:55,high:-3}],['산 메아리','또렷하게 되돌아오는 소리',{echo:55,time:620,fb:48,rev:15,size:20}],['노래방','짧은 에코와 울림',{echo:35,time:210,fb:38,rev:25,size:14}],['꿈결','부드럽게 번지는 소리',{echo:30,time:430,fb:50,rev:50,size:40,cho:45,high:-4}]];
+const P=[['원음','효과 없음',{}],['작은 방','자연스럽게',{rev:22,size:7}],['콘서트홀','공연장 울림',{rev:42,size:24,high:-1}],['대성당','웅장한 울림',{rev:62,size:55,high:-3}],['산 메아리','또렷한 에코',{echo:55,time:620,fb:48,rev:15,size:20}],['노래방','짧은 에코',{echo:35,time:210,fb:38,rev:25,size:14}],['꿈결','은은한 번짐',{echo:30,time:430,fb:50,rev:50,size:40,cho:45,high:-4}]];
 let S={p:{...base,...P[2][2]},cut:false,k:2},buf,ctx,g,src,playing=false,cmp=false,pos=0,t0=0,peaks=[],mr,busy=false,fname='예시',mb=null,mpk=[],off=0,ss=[],ready=false,lv=null,count=0;
 try{const o=JSON.parse(localStorage[KEY]);if(o&&o.p)S={p:{...base,...o.p},cut:!!o.cut,k:o.k,mv:o.mv,lat:o.lat,how:o.how,mic:o.mic}}catch(e){}
 const say=t=>$('msg').textContent=t,sayS=t=>$('smsg').textContent=t;
