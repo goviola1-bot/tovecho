@@ -93,7 +93,7 @@ const $=i=>document.getElementById(i),KEY='echo-room-v1';
 const C=[['echo','에코 크기',0,100,'%'],['time','에코 간격',60,900,'ms'],['fb','에코 반복',0,85,'%'],['rev','울림 크기',0,100,'%'],['size','울림 길이',3,70,'초'],['cho','풍성함',0,100,'%'],['low','저음',-12,12,'dB'],['high','고음',-12,12,'dB'],['vol','내 녹음 음량',0,200,'%']];
 const base={echo:0,time:300,fb:30,rev:0,size:15,cho:0,low:0,high:0,vol:100};
 const P=[['원음','효과 없음',{}],['작은 방','가볍고 자연스럽게',{rev:22,size:7}],['콘서트홀','연주에 어울리는 울림',{rev:42,size:24,high:-1}],['대성당','길고 웅장하게',{rev:62,size:55,high:-3}],['산 메아리','또렷하게 되돌아오는 소리',{echo:55,time:620,fb:48,rev:15,size:20}],['노래방','짧은 에코와 울림',{echo:35,time:210,fb:38,rev:25,size:14}],['꿈결','부드럽게 번지는 소리',{echo:30,time:430,fb:50,rev:50,size:40,cho:45,high:-4}]];
-let S={p:{...base,...P[2][2]},cut:false,k:2},buf,ctx,g,src,playing=false,cmp=false,pos=0,t0=0,peaks=[],mr,busy=false,fname='예시',mb=null,mpk=[],off=0,ss=[],ready=false;
+let S={p:{...base,...P[2][2]},cut:false,k:2},buf,ctx,g,src,playing=false,cmp=false,pos=0,t0=0,peaks=[],mr,busy=false,fname='예시',mb=null,mpk=[],off=0,ss=[],ready=false,lv=null;
 try{const o=JSON.parse(localStorage[KEY]);if(o&&o.p)S={p:{...base,...o.p},cut:!!o.cut,k:o.k,mv:o.mv}}catch(e){}
 const say=t=>$('msg').textContent=t,sayS=t=>$('smsg').textContent=t;
 const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
@@ -102,13 +102,18 @@ const AC=()=>{if(!ctx){try{if(navigator.audioSession)navigator.audioSession.type
 const span=()=>{const[a,b]=range();return mb?[Math.min(a,-off),Math.max(b,mb.duration-off)]:[a,b]},mvol=()=>(S.mv??70)/100;
 const range=()=>{const d=buf?buf.duration:0;return[$('ta').value/1000*d,$('tb').value/1000*d]};
 
-function ir(c,s){const n=Math.ceil(c.sampleRate*s),b=c.createBuffer(2,n,c.sampleRate);
- for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let y=0,r=ch?7919:104729;for(let i=0;i<n;i++){r=(r*1103515245+12345)&0x7fffffff;const t=i/n,a=.75-.6*t;y+=a*((r/0x3fffffff-1)-y);d[i]=y*Math.exp(-6.9*t)*Math.min(1,i/200)}}return b}
+const irs={};
+function ir(c,s){const key=c.sampleRate+'/'+s;return irs[key]||(irs[key]=irMake(c,s))}
+function irMake(c,s){const n=Math.ceil(c.sampleRate*s),b=c.createBuffer(2,n,c.sampleRate);
+ for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let y=0,r=ch?7919:104729;for(let i=0;i<n;i++){r=(Math.imul(r,1103515245)+12345)&0x7fffffff;const t=i/n,a=.75-.6*t;y+=a*((r/0x3fffffff-1)-y);d[i]=y*Math.exp(-6.9*t)*Math.min(1,i/200)}}return b}
 // 실시간 재생과 저장이 같은 효과 회로를 쓴다
-function chain(c){
+// 고정된 입구와 출구. 효과 회로만 바꿔 끼운다
+function mix(c){const m={in:c.createGain(),mr:c.createGain(),lim:c.createDynamicsCompressor()};m.mr.connect(m.lim);
+ m.lim.threshold.value=-4;m.lim.knee.value=2;m.lim.ratio.value=20;m.lim.attack.value=.002;m.lim.release.value=.15;m.lim.connect(c.destination);return m}
+function chain(c,m,quietStart){
  const n={in:c.createGain(),hp:c.createBiquadFilter(),lo:c.createBiquadFilter(),hi:c.createBiquadFilter(),dry:c.createGain(),
  d:c.createDelay(1.2),f:c.createGain(),damp:c.createBiquadFilter(),e:c.createGain(),pd:c.createDelay(.1),cv:c.createConvolver(),r:c.createGain(),
- c1:c.createDelay(.1),c2:c.createDelay(.1),cg:c.createGain(),l1:c.createOscillator(),l2:c.createOscillator(),lg:c.createGain(),lg2:c.createGain(),out:c.createGain(),mr:c.createGain(),lim:c.createDynamicsCompressor()};
+ c1:c.createDelay(.1),c2:c.createDelay(.1),cg:c.createGain(),l1:c.createOscillator(),l2:c.createOscillator(),lg:c.createGain(),lg2:c.createGain(),out:c.createGain(),x:c.createGain(),m};
  n.hp.type='highpass';n.lo.type='lowshelf';n.lo.frequency.value=300;n.hi.type='highshelf';n.hi.frequency.value=3500;n.damp.type='lowpass';n.damp.frequency.value=4500;
  n.in.connect(n.hp);n.hp.connect(n.lo);n.lo.connect(n.hi);n.hi.connect(n.dry);n.dry.connect(n.out);
  n.hi.connect(n.d);n.d.connect(n.damp);n.damp.connect(n.f);n.f.connect(n.d);n.damp.connect(n.e);n.e.connect(n.out);
@@ -116,18 +121,25 @@ function chain(c){
  n.c1.delayTime.value=.018;n.c2.delayTime.value=.027;n.l1.frequency.value=.7;n.l2.frequency.value=.93;n.lg.gain.value=.0025;n.lg2.gain.value=.003;
  n.l1.connect(n.lg);n.lg.connect(n.c1.delayTime);n.l2.connect(n.lg2);n.lg2.connect(n.c2.delayTime);n.l1.start();n.l2.start();
  n.hi.connect(n.c1);n.hi.connect(n.c2);n.c1.connect(n.cg);n.c2.connect(n.cg);n.cg.connect(n.out);
- n.lim.threshold.value=-4;n.lim.knee.value=2;n.lim.ratio.value=20;n.lim.attack.value=.002;n.lim.release.value=.15;
- n.out.connect(n.lim);n.mr.connect(n.lim);n.lim.connect(c.destination);return n}
+ if(quietStart)n.in.gain.value=0;m.in.connect(n.in);n.out.connect(n.x);n.x.connect(m.lim);return n}
 function apply(n,c,p,cut,now){const set=(a,v)=>now?a.value=v:a.setTargetAtTime(v,c.currentTime,.03);
  set(n.hp.frequency,cut?180:10);set(n.lo.gain,p.low);set(n.hi.gain,p.high);set(n.d.delayTime,p.time/1000);set(n.f.gain,p.fb/100);
- set(n.e.gain,p.echo/100);set(n.r.gain,p.rev/100*2);set(n.cg.gain,p.cho/100*.6);set(n.dry.gain,1-p.rev/100*.35);set(n.out.gain,p.vol/100*.85);set(n.mr.gain,mvol()*.85);
- if(n.sz!==p.size){n.sz=p.size;n.cv.buffer=ir(c,p.size/10)}}
+ set(n.e.gain,p.echo/100);set(n.r.gain,p.rev/100*2);set(n.cg.gain,p.cho/100*.6);set(n.dry.gain,1-p.rev/100*.35);set(n.out.gain,p.vol/100*.85);set(n.m.mr.gain,mvol()*.85);
+ n.tm=p.time;n.ct=cut;if(n.sz!==p.size){n.sz=p.size;n.cv.buffer=ir(c,p.size/10)}}
 const eff=()=>cmp?[base,false]:[S.p,S.cut];
-let at;function live(){clearTimeout(at);at=setTimeout(()=>{if(g)apply(g,ctx,...eff())},40)}
+let at,M;
+// 울림·간격이 바뀌면 새 회로를 만들어 0.25초 동안 부드럽게 넘긴다 (잡음 방지)
+function swap(p,cut){const o=g;g=chain(ctx,M,true);apply(g,ctx,p,cut,true);const t=ctx.currentTime+.03;
+ // 입구에서 넘겨야 새 메아리가 뚝 하고 시작하지 않는다. 이전 울림은 1초에 걸쳐 사라진다
+ g.in.gain.setValueAtTime(0,t);g.in.gain.linearRampToValueAtTime(1,t+.25);
+ const v=o.in.gain.value;o.in.gain.cancelScheduledValues(0);o.in.gain.setValueAtTime(v,t);o.in.gain.linearRampToValueAtTime(0,t+.25);
+ o.x.gain.setValueAtTime(1,t+.25);o.x.gain.linearRampToValueAtTime(0,t+1.2);
+ setTimeout(()=>{M.in.disconnect(o.in);o.x.disconnect();o.l1.stop();o.l2.stop()},1500)}
+function live(){clearTimeout(at);at=setTimeout(()=>{if(!g)return;const[p,cut]=eff();if(g.sz!==p.size||g.tm!==p.time||g.ct!==cut)swap(p,cut);else apply(g,ctx,p,cut)},90)}
 
 function ctlDraw(){for(const[k,,,,u]of C){$(k).value=S.p[k];$('o-'+k).textContent=(k=='size'?(S.p[k]/10).toFixed(1):(u=='dB'&&S.p[k]>0?'+':'')+S.p[k])+u}
  $('cut').checked=S.cut;$('rv').value=S.p.vol;$('orv').textContent=S.p.vol+'%';$('mv').value=mvol()*100;$('omv').textContent=Math.round(mvol()*100)+'%';[...$('pre').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===S.k))}
-let ver=0;const edit=()=>{ver++;stale()};
+let ver=0,quiet=false;const edit=()=>{ver++;stale()};
 function changed(){edit();try{localStorage[KEY]=JSON.stringify(S)}catch(e){}if(cmp)setCmp(false);ctlDraw();live();draw()}
 function setCmp(v){cmp=v;$('cmp').setAttribute('aria-pressed',v);$('cmp').textContent=v?'원음 듣는 중':'원음과 비교';live();draw()}
 
@@ -138,17 +150,18 @@ for(const[k]of C)$(k).oninput=e=>{S.p[k]=+e.target.value;if(k!='vol')S.k=-1;chan
 $('cut').onchange=e=>{S.cut=e.target.checked;changed()};
 $('cmp').onclick=()=>setCmp(!cmp);
 
-function stop(){for(const x of ss){try{x.stop()}catch(e){}x.disconnect()}ss=[];playing=false;$('play').textContent='들어 보기'}
+function stop(){for(const x of ss){const t=ctx.currentTime;x.v.gain.cancelScheduledValues(t);x.v.gain.setTargetAtTime(0,t,.006);try{x.s.stop(t+.05)}catch(e){}}ss=[];playing=false;$('play').textContent='들어 보기'}
 // 재생과 저장이 같은 배치를 쓴다: 시간축 from 위치를 c의 t초에 맞춘다
-function place(c,n,from,t){const o=[],[a,b]=range(),go=(bf,node,at,s0,s1)=>{const s=c.createBufferSource(),p=Math.max(s0,s0+from-at);if(p>=s1)return;s.buffer=bf;s.connect(node);s.start(t+Math.max(0,at-from),p,s1-p);o.push(s)};
- go(buf,n.in,a,a,b);if(mb)go(mb,n.mr,-off,0,mb.duration);return o}
+function place(c,n,from,t){const o=[],[a,b]=range(),go=(bf,node,at,s0,s1)=>{const s=c.createBufferSource(),p=Math.max(s0,s0+from-at);if(p>=s1)return;const v=c.createGain(),T=t+Math.max(0,at-from),E=T+s1-p;s.buffer=bf;s.connect(v);v.connect(node);
+  v.gain.setValueAtTime(0,T);v.gain.linearRampToValueAtTime(1,T+.005);v.gain.setValueAtTime(1,Math.max(T+.005,E-.01));v.gain.linearRampToValueAtTime(0,E);s.start(T,p,s1-p);o.push({s,v})};
+ go(buf,n.m.in,a,a,b);if(mb)go(mb,n.m.mr,-off,0,mb.duration);return o}
 async function play(){if(!buf)return;const c=AC();stop();const id=play.id=(play.id||0)+1;playing=true;$('play').textContent='멈춤';
  try{await c.resume()}catch(e){}if(!playing||id!==play.id)return;
- if(!g)g=chain(c);apply(g,c,...eff(),true);
+ if(!g){M=mix(c);g=chain(c,M);apply(g,c,...eff(),true)}
  const[A,B]=span();if(pos<A||pos>=B-.05)pos=A;const t=c.currentTime+.03;ss=place(c,g,pos,t);t0=t-pos;tick(id)}
 function tick(id){if(!playing||id!==play.id)return;const[A,B]=span();pos=Math.max(A,ctx.currentTime-t0);
  if(pos>=B){ss=[];playing=false;pos=A;$('play').textContent='들어 보기';draw();return}draw();requestAnimationFrame(()=>tick(id))}
-$('play').onclick=()=>{if(playing){stop();draw()}else play()};
+$('play').onclick=()=>{if(mr)return;if(playing){stop();draw()}else play()};
 const pk=(b,N)=>{const d=b.getChannelData(0),st=Math.max(1,Math.floor(d.length/N)),o=[];let m=.001;for(let i=0;i<N;i++){let x=0;for(let j=i*st;j<(i+1)*st&&j<d.length;j+=7)x=Math.max(x,Math.abs(d[j]));o.push(x);m=Math.max(m,x)}return o.map(x=>x/m)};
 function setBuf(b,n){stop();buf=b;fname=n;$('ta').value=0;$('tb').value=1000;peaks=pk(b,160);ofs(off);pos=span()[0];trim()}
 function trim(){if(ready)edit();const[a,b]=range();$('oa').textContent=mmss(a);$('ob').textContent=mmss(b);draw()}
@@ -156,7 +169,9 @@ $('ta').oninput=e=>{if(+e.target.value>$('tb').value-10)e.target.value=$('tb').v
 $('tb').oninput=e=>{if(+e.target.value<+$('ta').value+10)e.target.value=+$('ta').value+10;stop();pos=span()[0];trim()};
 
 function draw(){const cv=$('wave'),w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1;if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
- const x=cv.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);if(!buf)return;
+ const x=cv.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);
+ if(lv){const n=Math.floor(w/5),q=lv.slice(-n);q.forEach((v,i)=>{const k=Math.max(1.5,Math.min(1,v*2.2)*h*.45);x.fillStyle='#f2bd4a';x.fillRect(i*5,h/2-k,3,k*2)});$('now').textContent=mmss(lv.length*.08);$('len').textContent='';return}
+ if(!buf)return;
  const p=eff()[0],n=peaks.length,D=buf.duration,[a,b]=range(),[A,B]=span(),[V,W]=view(),X=t=>(t-V)/(W-V)*w,bw=(X(D)-X(0))/n,x0=X(0),mid=mb?h*.36:h/2,H=mb?h*.26:h*.36;
  const shape=(dx,k,al)=>{x.fillStyle=`rgba(255,255,255,${al})`;x.beginPath();x.moveTo(x0+dx,mid);for(let i=0;i<n;i++)x.lineTo(x0+dx+(i+.5)*bw,mid-peaks[i]*k);x.lineTo(x0+dx+n*bw,mid);for(let i=n-1;i>=0;i--)x.lineTo(x0+dx+(i+.5)*bw,mid+peaks[i]*k);x.fill()};
  if(p.rev)shape(4,H*(1+p.rev/280),.08+p.rev/600);
@@ -182,20 +197,23 @@ $('mfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 const ro=new ResizeObserver(draw);ro.observe($('wave'));
 
 const dec=async f=>{const d=await f.arrayBuffer();return new Promise((y,z)=>{const q=AC().decodeAudioData(d,y,z);if(q&&q.catch)q.catch(z)})};
-async function load(blob,n){stop();say('소리를 읽는 중입니다…');try{setBuf(await dec(blob),n);$('name').textContent=n;say('불러왔습니다. 효과를 고르고 들어 보세요.')}
+async function load(blob,n){stop();say('소리를 읽는 중입니다…');try{setBuf(await dec(blob),n);$('name').textContent=n;say(quiet?'녹음에 소리가 거의 없습니다. 마이크를 확인하고 다시 녹음해 주세요.':'불러왔습니다. 효과를 고르고 들어 보세요.');quiet=false}
  catch(e){say('이 파일은 읽을 수 없습니다. M4A, MP3, WAV 파일로 다시 시도해 주세요.')}}
 $('file').onchange=e=>{const f=e.target.files[0];if(f)load(f,f.name.replace(/\.[^.]+$/,''));e.target.value=''};
 
 const ses=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}};
 $('rec').onclick=async()=>{if(mr){mr.stop();return}stop();ses('play-and-record');
  try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  const ch=[];mr=new MediaRecorder(s);mr.ondataavailable=e=>ch.push(e.data);const st=Date.now(),iv=setInterval(()=>say('녹음 중 '+mmss((Date.now()-st)/1000)),500);say('녹음 중 0:00');
-  mr.onstop=()=>{clearInterval(iv);s.getTracks().forEach(t=>t.stop());ses('playback');const ty=mr.mimeType;mr=null;$('rec').textContent='여기서 녹음';load(new Blob(ch,{type:ty}),'새 녹음')};
+  const ch=[];mr=new MediaRecorder(s);mr.ondataavailable=e=>ch.push(e.data);const c=AC();try{await c.resume()}catch(e){}
+  const an=c.createAnalyser(),ms=c.createMediaStreamSource(s),bf=new Float32Array(an.fftSize=4096),st=Date.now();ms.connect(an);lv=[];let top=0;
+  const iv=setInterval(()=>{an.getFloatTimeDomainData(bf);let m=0;for(const v of bf)m=Math.max(m,Math.abs(v));const n=Math.floor((Date.now()-st)/80);while(lv.length<n)lv.push(m);top=Math.max(top,m);
+   say('녹음 중 '+mmss((Date.now()-st)/1000)+(n>37&&top<.004?' · 소리가 들어오지 않습니다. 마이크를 확인해 주세요.':m>.98?' · 소리가 너무 큽니다. 조금 떨어져 주세요.':''));draw()},80);
+  mr.onstop=()=>{clearInterval(iv);ms.disconnect();lv=null;quiet=top<.004;s.getTracks().forEach(t=>t.stop());ses('playback');const ty=mr.mimeType;mr=null;$('rec').textContent='여기서 녹음';load(new Blob(ch,{type:ty}),'새 녹음')};
   mr.start();$('rec').textContent='녹음 끝내기'}
  catch(e){mr=null;ses('playback');if(!(window.claude&&claude.use)){say('마이크를 쓸 수 없습니다. 휴대폰 설정에서 이 앱의 마이크 사용을 허용해 주세요.');return}$('rec').hidden=true;say('이 화면에서는 마이크를 쓸 수 없습니다. 휴대폰의 녹음 앱으로 녹음한 뒤 「녹음 파일 불러오기」를 눌러 주세요.')}};
 
 async function render(){const[A,B]=span(),[,b]=range(),p=S.p,sr=44100;const et=p.echo?Math.min(6,p.time/1000*(1+(p.fb?Math.log(.01)/Math.log(p.fb/100):0))):0,tail=Math.min(9,.2+et+(p.rev?p.size/10:0));
- const c=new OfflineAudioContext(2,Math.ceil((Math.max(B,b+tail)-A)*sr),sr),n=chain(c);apply(n,c,p,S.cut,true);place(c,n,A,0);
+ const c=new OfflineAudioContext(2,Math.ceil((Math.max(B,b+tail)-A)*sr),sr),n=chain(c,mix(c));apply(n,c,p,S.cut,true);place(c,n,A,0);
  const o=await c.startRendering(),L=o.getChannelData(0),R=o.getChannelData(1);let m=0;for(let i=0;i<L.length;i++)m=Math.max(m,Math.abs(L[i]),Math.abs(R[i]));const k=m>.98?.98/m:1;
  const q=f=>{const r=new Int16Array(f.length);for(let i=0;i<f.length;i++)r[i]=Math.max(-1,Math.min(1,f[i]*k))*32767;return r};return[q(L),q(R),sr]}
 function toWav([l,r,sr]){const n=l.length,b=new ArrayBuffer(44+n*4),v=new DataView(b),t=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
